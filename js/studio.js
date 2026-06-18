@@ -8,6 +8,7 @@ const Studio = {
     project: null,
     selectedComponentId: null,
     currentView: 'edit',
+    currentProjectType: 'mobile-app',
     currentFramework: 'react',
     zoom: 1,
     device: 'iphone15',
@@ -564,13 +565,29 @@ const Studio = {
     // ── View Switching ──
     switchView(view) {
         this.currentView = view;
+
+        // Map view names to canvas-view IDs based on project type
+        const viewMap = {
+            'mobile-app': { edit: 'mobileEditView', preview: 'mobilePreviewView', code: 'mobileCodeView', build: 'buildView' },
+            'web-app': { edit: 'webEditView', preview: 'webPreviewView', code: 'webCodeView', build: 'buildView' },
+            'full-stack': { edit: 'fullstackView', preview: 'fullstackPreviewView', build: 'buildView' },
+            'api-server': { endpoints: 'apiEndpointsView', models: 'apiModelsView', openapi: 'apiOpenAPIView', build: 'buildView' },
+            'dashboard': { edit: 'dashboardEditView', preview: 'dashboardPreviewView', code: 'dashboardCodeView', build: 'buildView' },
+        };
+
+        const typeViews = viewMap[this.currentProjectType] || viewMap['mobile-app'];
+        const viewId = typeViews[view];
+        if (!viewId) return;
+
         document.querySelectorAll('.canvas-view').forEach(v => v.classList.remove('active'));
-        document.getElementById(view + 'View').classList.add('active');
+        const target = document.getElementById(viewId);
+        if (target) target.classList.add('active');
 
-        document.querySelectorAll('.toggle-btn').forEach(b => b.classList.toggle('active', b.dataset.view === view));
+        // Update toggle buttons
+        document.querySelectorAll('#viewToggle .toggle-btn').forEach(b => b.classList.toggle('active', b.dataset.view === view));
 
-        if (view === 'preview') this.renderPreview();
-        if (view === 'code') this.renderCode();
+        if (view === 'preview' && this.currentProjectType === 'mobile-app') this.renderPreview();
+        if (view === 'code' && this.currentProjectType === 'mobile-app') this.renderCode();
     },
 
     // ── Zoom ──
@@ -1161,17 +1178,13 @@ const Studio = {
     },
 
     bindAIEvents() {
-        // Sidebar tab switching
-        document.querySelectorAll('.sidebar-tab').forEach(tab => {
-            tab.addEventListener('click', () => {
-                const target = tab.dataset.sidebarTab;
-                document.querySelectorAll('.sidebar-tab').forEach(t => t.classList.remove('active'));
-                tab.classList.add('active');
-                document.querySelectorAll('.sidebar-panel').forEach(p => {
-                    p.classList.toggle('active', p.dataset.panel === target);
-                    p.style.display = p.dataset.panel === target ? 'flex' : 'none';
-                });
-            });
+        // Sidebar tab switching — use event delegation for dynamic tabs
+        const sidebarTabs = document.getElementById('sidebarTabs');
+        sidebarTabs.addEventListener('click', (e) => {
+            const tab = e.target.closest('.sidebar-tab');
+            if (!tab) return;
+            const target = tab.dataset.sidebarTab;
+            this.switchSidebarTab(target);
         });
 
         // Quick prompts
@@ -1413,33 +1426,76 @@ const Studio = {
     // ── Project Type Switching ──
     switchProjectType(type) {
         this.currentProjectType = type;
-        document.querySelector('.workspace').dataset.projectType = type;
+        const workspace = document.querySelector('.workspace');
+        workspace.dataset.projectType = type;
 
-        const isFullStack = type !== 'mobile-app';
+        // ── Build view toggle buttons per type ──
+        const viewToggle = document.getElementById('viewToggle');
+        const toggleConfigs = {
+            'mobile-app': [{view:'edit',label:'編輯'},{view:'preview',label:'預覽'},{view:'code',label:'程式碼'},{view:'build',label:'🔨 Build'}],
+            'web-app': [{view:'edit',label:'編輯'},{view:'preview',label:'預覽'},{view:'code',label:'程式碼'},{view:'build',label:'🔨 Build'}],
+            'full-stack': [{view:'edit',label:'編輯器'},{view:'preview',label:'預覽'},{view:'build',label:'🔨 Build'}],
+            'api-server': [{view:'endpoints',label:'端點'},{view:'models',label:'模型'},{view:'openapi',label:'OpenAPI'},{view:'build',label:'🔨 Build'}],
+            'dashboard': [{view:'edit',label:'編輯'},{view:'preview',label:'預覽'},{view:'code',label:'程式碼'},{view:'build',label:'🔨 Build'}],
+        };
+        const config = toggleConfigs[type] || toggleConfigs['mobile-app'];
+        viewToggle.innerHTML = config.map((c, i) => `<button class="toggle-btn${i===0?' active':''}" data-view="${c.view}">${c.label}</button>`).join('');
+
+        // ── Show/hide ZIP button ──
         const zipBtn = document.getElementById('downloadZipBtn');
+        if (zipBtn) zipBtn.style.display = (type === 'full-stack' || type === 'api-server') ? '' : 'none';
 
-        // Show/hide ZIP button for full-stack projects
-        if (zipBtn) zipBtn.style.display = isFullStack ? '' : 'none';
+        // ── Build sidebar tabs per type ──
+        const sidebarTabs = document.getElementById('sidebarTabs');
+        const tabConfigs = {
+            'mobile-app': [{panel:'components',label:'📦 元件庫'},{panel:'ai',label:'🤖 AI'}],
+            'web-app': [{panel:'components',label:'📦 元件庫'},{panel:'ai',label:'🤖 AI'}],
+            'full-stack': [{panel:'ai',label:'🤖 AI 助手'}],
+            'api-server': [{panel:'tools',label:'🔧 工具箱'}],
+            'dashboard': [{panel:'widgets',label:'📊 Widgets'}],
+        };
+        const tabs = tabConfigs[type] || tabConfigs['mobile-app'];
+        sidebarTabs.innerHTML = tabs.map((t, i) => `<button class="sidebar-tab${i===0?' active':''}" data-sidebar-tab="${t.panel}">${t.label}</button>`).join('');
 
-        // Show/hide project stats panel
-        const statsPanel = document.getElementById('projectStatsPanel');
-        if (statsPanel) statsPanel.style.display = isFullStack && ProjectManager.activeFile ? '' : 'none';
+        // Switch to first panel
+        this.switchSidebarTab(tabs[0].panel);
 
-        // For full-stack types, switch to fullstack view
-        if (isFullStack) {
-            // Update sidebar to show relevant tabs
-            this.updateAIPromptsForType(type);
+        // ── Switch to default view for this type ──
+        this.switchView(config[0].view);
 
-            // Auto-switch to fullstack view if still on edit
-            if (this.currentView === 'edit' || !this.currentView) {
-                this.switchView('fullstack');
-            }
-        } else {
-            // Switch back to edit view
-            this.switchView('edit');
+        // ── Initialize type-specific modules ──
+        if (type === 'web-app' && typeof WebApp !== 'undefined' && !WebApp._initialized) {
+            WebApp.init(); WebApp._initialized = true;
+        }
+        if (type === 'dashboard' && typeof DashboardApp !== 'undefined' && !DashboardApp._initialized) {
+            DashboardApp.init(); DashboardApp._initialized = true;
+        }
+        if (type === 'api-server' && typeof APIServer !== 'undefined' && !APIServer._initialized) {
+            APIServer.init(); APIServer._initialized = true;
         }
 
-        this.toast('已切換為 ' + this.getProjectTypeLabel(type) + ' 模式', 'success');
+        // ── Update project name placeholder ──
+        const nameInput = document.getElementById('projectName');
+        if (nameInput) {
+            const nameHints = { 'mobile-app':'My Mobile App', 'web-app':'My Web App', 'full-stack':'My Full Stack', 'api-server':'My API', 'dashboard':'My Dashboard' };
+            // Only auto-set if it matches a hint from another type (default name)
+            const allHints = Object.values(nameHints);
+            if (allHints.includes(nameInput.value)) nameInput.value = nameHints[type] || 'My Project';
+        }
+
+        this.toast('已切換為 ' + this.getProjectTypeLabel(type), 'success');
+    },
+
+    // ── Sidebar Tab Switching (type-aware) ──
+    switchSidebarTab(panelName) {
+        document.querySelectorAll('#leftSidebar > .sidebar-panel').forEach(p => { p.style.display = 'none'; });
+        document.querySelectorAll(`#leftSidebar > .sidebar-panel[data-panel="${panelName}"]`).forEach(p => {
+            const forAttr = (p.dataset.for || '').split(',');
+            if (forAttr.includes(this.currentProjectType)) p.style.display = 'flex';
+        });
+        // Update active tab
+        document.querySelectorAll('.sidebar-tab').forEach(t => t.classList.remove('active'));
+        document.querySelectorAll(`.sidebar-tab[data-sidebar-tab="${panelName}"]`).forEach(t => t.classList.add('active'));
     },
 
     getProjectTypeLabel(type) {
