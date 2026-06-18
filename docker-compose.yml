@@ -34,6 +34,7 @@ services:
       - ./docker:/app/docker:ro  # Dockerfiles for builder images
     environment:
       - DOCKERFILES_DIR=/app/docker
+      - MACOS_AGENT_URL=${MACOS_AGENT_URL:-}
     networks:
       - appforge-net
     restart: unless-stopped

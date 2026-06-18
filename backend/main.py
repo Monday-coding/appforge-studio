@@ -14,6 +14,7 @@ from pathlib import Path
 from typing import Optional
 
 import docker
+import httpx
 from fastapi import FastAPI, HTTPException, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse
@@ -26,6 +27,9 @@ from pydantic import BaseModel
 BUILDS_DIR = Path("/tmp/appforge-builds")
 DOCKERFILES_DIR = Path("/app/docker")  # inside container, mapped to ./docker
 BUILD_TIMEOUT = 300  # 5 minutes
+
+# macOS Build Agent (remote Xcode builds)
+MACOS_AGENT_URL = os.environ.get("MACOS_AGENT_URL", "")  # e.g. http://192.168.1.x:5060
 
 # Framework → Docker image name mapping
 FRAMEWORK_CONFIG = {
@@ -57,12 +61,13 @@ FRAMEWORK_CONFIG = {
         "content_type": "application/zip",
     },
     "swiftui": {
-        "dockerfile": None,  # Not supported in Docker
+        "dockerfile": None,  # Routed to macOS agent
         "image_tag": None,
         "target_arg": None,
         "input_file": None,
-        "artifact_name": None,
-        "content_type": None,
+        "artifact_name": "app.app",
+        "content_type": "application/octet-stream",
+        "remote": True,  # Flag: uses macOS agent
     },
 }
 
@@ -137,13 +142,29 @@ async def health():
 
 @app.get("/api/frameworks")
 async def list_frameworks():
-    return {
-        "frameworks": [
-            {"id": "flutter", "name": "Flutter", "targets": ["apk", "web"], "icon": "🦋"},
-            {"id": "react", "name": "React Native (Expo)", "targets": ["web"], "icon": "⚛️"},
-            {"id": "html", "name": "HTML / PWA", "targets": ["pwa"], "icon": "🌐"},
-        ]
-    }
+    frameworks = [
+        {"id": "flutter", "name": "Flutter", "targets": ["apk", "web"], "icon": "🦋"},
+        {"id": "react", "name": "React Native (Expo)", "targets": ["web"], "icon": "⚛️"},
+        {"id": "html", "name": "HTML / PWA", "targets": ["pwa"], "icon": "🌐"},
+    ]
+    # Check if macOS agent is available
+    if MACOS_AGENT_URL:
+        try:
+            async with httpx.AsyncClient(timeout=3) as client:
+                r = await client.get(f"{MACOS_AGENT_URL}/api/capabilities")
+                if r.status_code == 200:
+                    cap = r.json()
+                    frameworks.append({
+                        "id": "swiftui",
+                        "name": "SwiftUI (Xcode)",
+                        "targets": ["app", "ipa"],
+                        "icon": "🍎",
+                        "note": "需要 macOS 機器",
+                        "remote": True,
+                    })
+        except Exception:
+            pass
+    return {"frameworks": frameworks}
 
 
 @app.post("/api/build")
@@ -152,8 +173,20 @@ async def create_build(req: BuildRequest):
         raise HTTPException(400, f"不支援的框架: {req.framework}")
 
     config = FRAMEWORK_CONFIG[req.framework]
+
+    # ── Remote build (macOS agent for SwiftUI) ──
+    if config.get("remote"):
+        if not MACOS_AGENT_URL:
+            raise HTTPException(
+                400,
+                f"{req.framework} 構建需要 macOS Build Agent。\n"
+                f"請設定 MACOS_AGENT_URL 環境變數（如 http://192.168.1.x:5060）"
+            )
+        return await create_remote_build(req, config)
+
+    # ── Local Docker build ──
     if config["dockerfile"] is None:
-        raise HTTPException(400, f"{req.framework} 暫不支援 Docker 構建（需要 macOS）")
+        raise HTTPException(400, f"{req.framework} 構建不可用")
 
     build_id = str(uuid.uuid4())[:8]
     build_dir = BUILDS_DIR / build_id
@@ -448,6 +481,141 @@ async def run_build(build_id: str, req: BuildRequest):
 
 
 # ══════════════════════════════════════════════
+# REMOTE BUILD — macOS Agent (Xcode)
+# ══════════════════════════════════════════════
+
+async def create_remote_build(req: BuildRequest, config: dict):
+    """Route build to macOS agent."""
+    build_id = str(uuid.uuid4())[:8]
+
+    state = BuildState(
+        build_id=build_id,
+        framework=req.framework,
+        project_name=req.project_name,
+        created_at=datetime.now().isoformat(),
+        build_target=req.build_target or "",
+    )
+    builds[build_id] = state.dict()
+    ws_clients[build_id] = []
+
+    asyncio.create_task(run_macos_build(build_id, req))
+
+    return {"build_id": build_id, "status": "queued", "framework": req.framework, "remote": True}
+
+
+async def run_macos_build(build_id: str, req: BuildRequest):
+    """Build on remote macOS agent and proxy result."""
+    state = builds[build_id]
+
+    async def log(text: str):
+        state["logs"].append(text)
+        for ws in ws_clients.get(build_id, []):
+            try:
+                await ws.send_json({"type": "log", "text": text})
+            except:
+                pass
+
+    async def set_status(status: str):
+        state["status"] = status
+        for ws in ws_clients.get(build_id, []):
+            try:
+                await ws.send_json({"type": "status", "status": status})
+            except:
+                pass
+
+    try:
+        await log(f"🍎 遠端 macOS 構建: {req.project_name}")
+        await log(f"📡 連線到 macOS Agent: {MACOS_AGENT_URL}")
+        await set_status("building")
+
+        # Send build request to macOS agent
+        async with httpx.AsyncClient(timeout=600) as client:
+            r = await client.post(
+                f"{MACOS_AGENT_URL}/api/build",
+                json={
+                    "code": req.code,
+                    "project_name": req.project_name,
+                    "bundle_id": f"com.appforge.{req.project_name.lower().replace(' ', '-')}",
+                    "build_target": req.build_target or "app",
+                    "platform": "ios",
+                    "min_version": "17.0",
+                    "signing": bool(os.environ.get("TEAM_ID")),
+                },
+            )
+
+            if r.status_code != 200:
+                raise Exception(f"macOS Agent 回應錯誤: HTTP {r.status_code} — {r.text[:200]}")
+
+            data = r.json()
+            remote_build_id = data["build_id"]
+            await log(f"📋 macOS Build ID: {remote_build_id}")
+
+            # Poll remote build status
+            import time
+            last_log_idx = 0
+            start_time = time.time()
+
+            while time.time() - start_time < 600:  # 10 min timeout
+                await asyncio.sleep(2)
+
+                try:
+                    r = await client.get(f"{MACOS_AGENT_URL}/api/build/{remote_build_id}")
+                    remote = r.json()
+
+                    # Stream new logs
+                    remote_logs = remote.get("logs", [])
+                    for i in range(last_log_idx, len(remote_logs)):
+                        await log(remote_logs[i])
+                    last_log_idx = len(remote_logs)
+
+                    if remote["status"] == "done":
+                        # Download artifact
+                        await set_status("downloading")
+                        await log("📦 下載構建產物...")
+
+                        r = await client.get(
+                            f"{MACOS_AGENT_URL}/api/build/{remote_build_id}/download",
+                            follow_redirects=True,
+                        )
+                        if r.status_code == 200:
+                            # Save artifact locally
+                            build_dir = BUILDS_DIR / build_id
+                            build_dir.mkdir(parents=True, exist_ok=True)
+                            ext = "ipa" if (req.build_target == "ipa") else "app"
+                            artifact_path = build_dir / f"{req.project_name}.{ext}"
+                            artifact_path.write_bytes(r.content)
+
+                            state["artifact_path"] = str(artifact_path)
+                            state["artifact_size"] = len(r.content)
+                            state["status"] = "done"
+                            state["finished_at"] = datetime.now().isoformat()
+                            size_mb = len(r.content) / (1024 * 1024)
+                            await log(f"🎉 構建完成！產物大小: {size_mb:.1f} MB")
+                            await set_status("done")
+                        else:
+                            raise Exception(f"下載產物失敗: HTTP {r.status_code}")
+                        break
+
+                    elif remote["status"] == "failed":
+                        error = remote.get("error", "未知錯誤")
+                        raise Exception(f"macOS 構建失敗: {error}")
+
+                    # Still building
+                    await set_status("building")
+
+                except httpx.ReadError:
+                    await log("⚠️ macOS Agent 連線中斷，重試...")
+
+            else:
+                raise Exception("構建超時（10 分鐘）")
+
+    except Exception as e:
+        await set_status("failed")
+        state["error"] = str(e)
+        await log(f"❌ 遠端構建錯誤: {e}")
+
+
+# ══════════════════════════════════════════════
 # STARTUP
 # ══════════════════════════════════════════════
 
@@ -463,3 +631,18 @@ async def startup():
     except Exception as e:
         print(f"⚠️  Docker NOT available: {e}")
         print("   Build功能將不可用")
+
+    # Check macOS agent
+    if MACOS_AGENT_URL:
+        try:
+            async with httpx.AsyncClient(timeout=3) as client:
+                r = await client.get(f"{MACOS_AGENT_URL}/api/health")
+                if r.status_code == 200:
+                    h = r.json()
+                    print(f"🍎 macOS Agent connected: {h.get('xcode', 'unknown')}")
+                else:
+                    print(f"⚠️  macOS Agent at {MACOS_AGENT_URL} 回應異常")
+        except Exception as e:
+            print(f"⚠️  macOS Agent NOT reachable: {e}")
+    else:
+        print("🍎 macOS Agent: not configured (SwiftUI build disabled)")
