@@ -37,6 +37,17 @@
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 7v6h-6"/><path d="M3 17a9 9 0 0 1 15-6.7l3 2.7"/></svg>
             </button>
             <div class="topbar-divider"></div>
+
+            <!-- Project Type Selector -->
+            <select id="projectTypeSelect" class="project-type-select" title="專案類型">
+                <option value="mobile-app">📱 Mobile App</option>
+                <option value="web-app">🌐 Web App</option>
+                <option value="full-stack">🚀 Full Stack</option>
+                <option value="api-server">🔗 API Server</option>
+                <option value="dashboard">📊 Dashboard</option>
+            </select>
+
+            <div class="topbar-divider"></div>
             <button class="btn btn-ghost" id="importBtn" title="匯入專案 JSON">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
                 <span>匯入</span>
@@ -55,7 +66,11 @@
             <div class="topbar-divider"></div>
             <button class="btn btn-primary" id="exportCodeBtn">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
-                <span>匯出程式碼</span>
+                <span>匯出</span>
+            </button>
+            <button class="btn btn-accent" id="downloadZipBtn" title="下載專案 ZIP" style="display:none;">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                <span>📦 ZIP</span>
             </button>
         </div>
     </header>
@@ -300,7 +315,77 @@
                 </div>
             </div>
 
-            <!-- ── BUILD VIEW ── -->
+            <!-- ── FULL STACK EDITOR VIEW ── -->
+            <div class="canvas-view" id="fullstackView">
+                <div class="fullstack-layout">
+                    <!-- File Tree Panel -->
+                    <div class="fs-file-tree" id="fileTreePanel">
+                        <div class="fs-file-tree-header">
+                            <span>📁 檔案</span>
+                            <span class="fs-project-name" id="fsProjectName"></span>
+                        </div>
+                        <div class="fs-file-tree-search">
+                            <input type="text" id="fileTreeSearch" placeholder="搜尋檔案..." class="search-input" />
+                        </div>
+                        <div class="fs-file-tree-body" id="fileTreeContainer">
+                            <div class="file-tree-empty">
+                                <div style="text-align:center;padding:24px 16px;">
+                                    <div style="font-size:32px;margin-bottom:8px;">📂</div>
+                                    <p style="color:var(--text-secondary);font-size:13px;">尚未載入專案</p>
+                                    <p style="color:var(--text-secondary);font-size:12px;">在 AI 助手輸入描述以生成</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Editor Area -->
+                    <div class="fs-editor-area">
+                        <!-- Tabs Bar -->
+                        <div class="fs-tabs-bar" id="editorTabsBar"></div>
+
+                        <!-- Editor Content -->
+                        <div class="fs-editor-content">
+                            <!-- Empty State -->
+                            <div class="fs-empty-editor" id="emptyEditorState">
+                                <div style="text-align:center;">
+                                    <div style="font-size:48px;margin-bottom:16px;">🚀</div>
+                                    <h2 style="color:var(--text-primary);margin:0 0 8px;">AI Full Stack 開發工作室</h2>
+                                    <p style="color:var(--text-secondary);max-width:400px;margin:0 auto;">
+                                        在左側 AI 助手中描述你的專案需求，<br>AI 會自動生成完整的專案程式碼
+                                    </p>
+                                    <div style="display:flex;gap:8px;justify-content:center;margin-top:20px;flex-wrap:wrap;">
+                                        <div class="fs-example-card" data-prompt="做一個部落格系統，有文章 CRUD、使用者認證、評論功能">
+                                            <span>📝</span> 部落格系統
+                                        </div>
+                                        <div class="fs-example-card" data-prompt="做一個電商平台，有商品管理、購物車、訂單系統、支付整合">
+                                            <span>🛒</span> 電商平台
+                                        </div>
+                                        <div class="fs-example-card" data-prompt="做一個即時聊天應用，有 WebSocket、線上狀態、群組聊天、檔案分享">
+                                            <span>💬</span> 即時聊天
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Monaco Editor Container -->
+                            <div class="fs-monaco-container" id="editorContainer" style="display:none;"></div>
+
+                            <!-- Fallback textarea -->
+                            <textarea class="fs-fallback-editor" id="fallbackEditor" style="display:none;"></textarea>
+                        </div>
+
+                        <!-- Status Bar -->
+                        <div class="fs-editor-statusbar">
+                            <span id="fsLangIndicator">純文字</span>
+                            <span class="fs-status-sep">|</span>
+                            <span id="fsLineInfo">行 1, 列 1</span>
+                            <span class="fs-status-right">
+                                <span id="fsEncoding">UTF-8</span>
+                            </span>
+                        </div>
+                    </div>
+                </div>
+            </div>
             <div class="canvas-view" id="buildView">
                 <div class="build-view-container">
                     <!-- Build Config -->
@@ -381,7 +466,7 @@
         </section>
 
         <!-- ── RIGHT: Properties + Layers ── -->
-        <aside class="sidebar sidebar-right">
+        <aside class="sidebar sidebar-right" id="rightSidebar">
             <!-- Properties Panel -->
             <div class="panel properties-panel" id="propertiesPanel">
                 <div class="panel-header">
@@ -417,6 +502,16 @@
                     </button>
                 </div>
                 <div class="panel-content theme-content" id="themeContent"></div>
+            </div>
+
+            <!-- Project Stats Panel (shown for full-stack projects) -->
+            <div class="panel project-stats-panel" id="projectStatsPanel" style="display:none;">
+                <div class="panel-header">
+                    <h3>📊 專案資訊</h3>
+                </div>
+                <div class="panel-content" id="projectStatsContent">
+                    <div class="stats-grid" id="statsGrid"></div>
+                </div>
             </div>
         </aside>
     </main>
@@ -544,7 +639,9 @@
     <script src="js/components.js"></script>
     <script src="js/codegen.js"></script>
     <script src="js/ai-generator.js"></script>
+    <script src="js/ai-fullstack.js"></script>
     <script src="js/build-api.js"></script>
+    <script src="js/editor.js"></script>
     <script src="js/studio.js"></script>
 </body>
 </html>

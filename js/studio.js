@@ -727,6 +727,27 @@ const Studio = {
             this.saveProject();
         });
 
+        // ── Project Type Switcher ──
+        document.getElementById('projectTypeSelect').addEventListener('change', (e) => {
+            const type = e.target.value;
+            this.switchProjectType(type);
+        });
+
+        // Download ZIP
+        const zipBtn = document.getElementById('downloadZipBtn');
+        if (zipBtn) {
+            zipBtn.addEventListener('click', () => ProjectManager.exportAsZip());
+        }
+
+        // Full-stack example cards
+        document.querySelectorAll('.fs-example-card[data-prompt]').forEach(card => {
+            card.addEventListener('click', () => {
+                const prompt = card.dataset.prompt;
+                const aiInput = document.getElementById('aiInput');
+                if (aiInput) { aiInput.value = prompt; aiInput.dispatchEvent(new Event('input')); }
+            });
+        });
+
         // Component palette - drag start
         let palette = document.querySelector('[data-panel="components"]');
         palette.addEventListener('dragstart', (e) => {
@@ -1388,6 +1409,55 @@ const Studio = {
         document.getElementById('aiSettingsModal').classList.remove('active');
         document.getElementById('aiTestResult').className = 'ai-test-result';
     },
+
+    // ── Project Type Switching ──
+    switchProjectType(type) {
+        this.currentProjectType = type;
+        document.querySelector('.workspace').dataset.projectType = type;
+
+        const isFullStack = type !== 'mobile-app';
+        const zipBtn = document.getElementById('downloadZipBtn');
+
+        // Show/hide ZIP button for full-stack projects
+        if (zipBtn) zipBtn.style.display = isFullStack ? '' : 'none';
+
+        // Show/hide project stats panel
+        const statsPanel = document.getElementById('projectStatsPanel');
+        if (statsPanel) statsPanel.style.display = isFullStack && ProjectManager.activeFile ? '' : 'none';
+
+        // For full-stack types, switch to fullstack view
+        if (isFullStack) {
+            // Update sidebar to show relevant tabs
+            this.updateAIPromptsForType(type);
+
+            // Auto-switch to fullstack view if still on edit
+            if (this.currentView === 'edit' || !this.currentView) {
+                this.switchView('fullstack');
+            }
+        } else {
+            // Switch back to edit view
+            this.switchView('edit');
+        }
+
+        this.toast('已切換為 ' + this.getProjectTypeLabel(type) + ' 模式', 'success');
+    },
+
+    getProjectTypeLabel(type) {
+        const labels = {
+            'mobile-app': '📱 Mobile App',
+            'web-app': '🌐 Web App',
+            'full-stack': '🚀 Full Stack',
+            'api-server': '🔗 API Server',
+            'dashboard': '📊 Dashboard',
+        };
+        return labels[type] || type;
+    },
+
+    updateAIPromptsForType(type) {
+        // Future: swap quick prompts based on project type
+        const promptsContainer = document.querySelector('.ai-quick-prompts');
+        if (promptsContainer) promptsContainer.dataset.type = type;
+    },
 };
 
 // ── Bootstrap ──
@@ -1395,4 +1465,6 @@ document.addEventListener('DOMContentLoaded', () => {
     Studio.init();
     Studio.initAI();
     BuildAPI.init();
+    ProjectManager.init();
+    AIFullStack.init();
 });
