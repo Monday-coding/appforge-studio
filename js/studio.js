@@ -1394,4 +1394,5 @@ const Studio = {
 document.addEventListener('DOMContentLoaded', () => {
     Studio.init();
     Studio.initAI();
+    BuildAPI.init();
 });

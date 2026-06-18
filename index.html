@@ -50,6 +50,7 @@
                 <button class="toggle-btn active" data-view="edit">編輯</button>
                 <button class="toggle-btn" data-view="preview">預覽</button>
                 <button class="toggle-btn" data-view="code">程式碼</button>
+                <button class="toggle-btn" data-view="build">🔨 Build</button>
             </div>
             <div class="topbar-divider"></div>
             <button class="btn btn-primary" id="exportCodeBtn">
@@ -298,6 +299,85 @@
                     <pre class="code-block"><code id="generatedCode"></code></pre>
                 </div>
             </div>
+
+            <!-- ── BUILD VIEW ── -->
+            <div class="canvas-view" id="buildView">
+                <div class="build-view-container">
+                    <!-- Build Config -->
+                    <div class="build-config">
+                        <div class="build-header">
+                            <h2>🔨 Build & Test</h2>
+                            <p class="build-subtitle">Docker 容器構建真實 App</p>
+                        </div>
+                        <div class="build-options">
+                            <div class="build-option-row">
+                                <label>框架</label>
+                                <select id="buildFramework" class="build-select">
+                                    <option value="flutter">🦋 Flutter</option>
+                                    <option value="react">⚛️ React Native (Expo)</option>
+                                    <option value="html" selected>🌐 HTML / PWA</option>
+                                </select>
+                            </div>
+                            <div class="build-option-row" id="buildTargetRow">
+                                <label>目標平台</label>
+                                <select id="buildTarget" class="build-select">
+                                    <option value="">預設</option>
+                                </select>
+                            </div>
+                            <div class="build-option-row">
+                                <label>專案名稱</label>
+                                <input type="text" id="buildProjectName" class="build-input" value="My App" placeholder="My App" />
+                            </div>
+                        </div>
+                        <div class="build-actions">
+                            <button class="btn btn-primary btn-lg" id="buildStartBtn" style="flex:1;">
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+                                <span>開始構建</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Build Log -->
+                    <div class="build-log-section">
+                        <div class="build-log-header">
+                            <h3>📋 構建日誌</h3>
+                            <div class="build-log-actions">
+                                <span class="build-status-badge" id="buildStatusBadge">等待中</span>
+                                <button class="btn btn-ghost btn-sm" id="buildClearLogBtn">清除</button>
+                            </div>
+                        </div>
+                        <div class="build-log-container" id="buildLogContainer">
+                            <div class="build-log-empty">點擊「開始構建」開始 Docker 構建流程</div>
+                        </div>
+                    </div>
+
+                    <!-- Build Result -->
+                    <div class="build-result" id="buildResult" style="display:none;">
+                        <div class="build-result-success" id="buildResultSuccess">
+                            <div class="br-icon">🎉</div>
+                            <h3>構建成功！</h3>
+                            <p id="buildResultInfo"></p>
+                            <button class="btn btn-primary btn-lg" id="buildDownloadBtn">
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                                <span>下載構建檔案</span>
+                            </button>
+                        </div>
+                        <div class="build-result-fail" id="buildResultFail" style="display:none;">
+                            <div class="br-icon">❌</div>
+                            <h3>構建失敗</h3>
+                            <p id="buildResultError"></p>
+                        </div>
+                    </div>
+
+                    <!-- Build History -->
+                    <div class="build-history">
+                        <h3>📜 構建歷史</h3>
+                        <div class="build-history-list" id="buildHistoryList">
+                            <div class="build-history-empty">尚無構建記錄</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
         </section>
 
         <!-- ── RIGHT: Properties + Layers ── -->
@@ -464,6 +544,7 @@
     <script src="js/components.js"></script>
     <script src="js/codegen.js"></script>
     <script src="js/ai-generator.js"></script>
+    <script src="js/build-api.js"></script>
     <script src="js/studio.js"></script>
 </body>
 </html>
