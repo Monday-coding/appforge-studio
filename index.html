@@ -1,0 +1,469 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>📱 AppForge Studio — 網頁版 Mobile App 開發工作室</title>
+    <link rel="stylesheet" href="css/studio.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+</head>
+<body>
+    <!-- ═══════════════ TOP BAR ═══════════════ -->
+    <header class="topbar">
+        <div class="topbar-left">
+            <div class="logo">
+                <span class="logo-icon">⚡</span>
+                <span class="logo-text">AppForge</span>
+                <span class="logo-badge">Studio</span>
+            </div>
+            <div class="project-name-wrapper">
+                <input type="text" id="projectName" value="My Mobile App" class="project-name-input" />
+            </div>
+        </div>
+        <div class="topbar-center">
+            <div class="screen-tabs" id="screenTabs">
+                <!-- Screen tabs rendered here -->
+            </div>
+            <button class="btn-icon add-screen-btn" id="addScreenBtn" title="新增畫面">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            </button>
+        </div>
+        <div class="topbar-right">
+            <button class="btn btn-ghost" id="undoBtn" title="復原 (Ctrl+Z)">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-15-6.7L3 13"/></svg>
+            </button>
+            <button class="btn btn-ghost" id="redoBtn" title="重做 (Ctrl+Y)">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 7v6h-6"/><path d="M3 17a9 9 0 0 1 15-6.7l3 2.7"/></svg>
+            </button>
+            <div class="topbar-divider"></div>
+            <button class="btn btn-ghost" id="importBtn" title="匯入專案 JSON">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                <span>匯入</span>
+            </button>
+            <button class="btn btn-ghost" id="exportJsonBtn" title="匯出專案 JSON">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                <span>JSON</span>
+            </button>
+            <div class="topbar-divider"></div>
+            <div class="view-toggle" id="viewToggle">
+                <button class="toggle-btn active" data-view="edit">編輯</button>
+                <button class="toggle-btn" data-view="preview">預覽</button>
+                <button class="toggle-btn" data-view="code">程式碼</button>
+            </div>
+            <div class="topbar-divider"></div>
+            <button class="btn btn-primary" id="exportCodeBtn">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+                <span>匯出程式碼</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- ═══════════════ MAIN WORKSPACE ═══════════════ -->
+    <main class="workspace">
+        <!-- ── LEFT: Sidebar with Tabs (Components / AI) ── -->
+        <aside class="sidebar sidebar-left">
+            <!-- Tab Switcher -->
+            <div class="sidebar-tabs">
+                <button class="sidebar-tab active" data-sidebar-tab="components">📦 元件庫</button>
+                <button class="sidebar-tab" data-sidebar-tab="ai">🤖 AI 助手</button>
+            </div>
+
+            <!-- Component Palette Tab -->
+            <div class="sidebar-panel active" id="componentPalette" data-panel="components">
+                <div class="sidebar-header" style="border-bottom:1px solid var(--border-color);">
+                    <input type="text" id="componentSearch" placeholder="搜尋元件..." class="search-input" />
+                </div>
+                <div class="sidebar-content">
+                    <div class="component-category" data-category="basic">
+                        <div class="category-header">
+                            <span>基礎元件</span>
+                            <svg class="chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+                        </div>
+                        <div class="category-items" id="category-basic"></div>
+                    </div>
+                    <div class="component-category" data-category="layout">
+                        <div class="category-header">
+                            <span>佈局元件</span>
+                            <svg class="chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+                        </div>
+                        <div class="category-items" id="category-layout"></div>
+                    </div>
+                    <div class="component-category" data-category="form">
+                        <div class="category-header">
+                            <span>表單元件</span>
+                            <svg class="chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+                        </div>
+                        <div class="category-items" id="category-form"></div>
+                    </div>
+                    <div class="component-category" data-category="media">
+                        <div class="category-header">
+                            <span>媒體元件</span>
+                            <svg class="chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+                        </div>
+                        <div class="category-items" id="category-media"></div>
+                    </div>
+                    <div class="component-category" data-category="navigation">
+                        <div class="category-header">
+                            <span>導航元件</span>
+                            <svg class="chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+                        </div>
+                        <div class="category-items" id="category-navigation"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- AI Assistant Tab -->
+            <div class="sidebar-panel" id="aiPanel" data-panel="ai" style="display:none;flex-direction:column;height:100%;overflow:hidden;">
+                <!-- AI Header -->
+                <div style="padding:var(--space-md) var(--space-lg);border-bottom:1px solid var(--border-color);display:flex;align-items:center;justify-content:space-between;">
+                    <div style="display:flex;align-items:center;gap:6px;">
+                        <span style="font-size:16px;">🤖</span>
+                        <span style="font-size:13px;font-weight:700;">AI App 生成器</span>
+                    </div>
+                    <div style="display:flex;gap:4px;align-items:center;">
+                        <span class="ai-provider-badge dgx" id="aiProviderBadge">DGX</span>
+                        <button class="btn-icon btn-sm" id="aiSettingsBtn" title="AI 設定">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Chat Area -->
+                <div class="ai-chat" id="aiChat">
+                    <div class="ai-welcome" id="aiWelcome">
+                        <div class="ai-welcome-icon">✨</div>
+                        <h4>用自然語言生成 App</h4>
+                        <p>描述你想要的 App 畫面，AI 會自動生成 UI 元件</p>
+                    </div>
+                    <div class="ai-quick-prompts">
+                        <button class="ai-quick-prompt" data-prompt="做一個登入頁面，有 email 和密碼輸入框">
+                            <span class="qp-icon">🔐</span> 登入頁面
+                        </button>
+                        <button class="ai-quick-prompt" data-prompt="做一個電商首頁，有搜尋欄、輪播圖、商品分類、熱賣商品列表">
+                            <span class="qp-icon">🛒</span> 電商首頁
+                        </button>
+                        <button class="ai-quick-prompt" data-prompt="做一個社交媒體個人主頁，有頭像、姓名、簡介、統計數字、貼文列表">
+                            <span class="qp-icon">👤</span> 個人主頁
+                        </button>
+                        <button class="ai-quick-prompt" data-prompt="做一個音樂播放器介面，有歌曲封面、歌名、進度條、播放控制按鈕">
+                            <span class="qp-icon">🎵</span> 音樂播放器
+                        </button>
+                        <button class="ai-quick-prompt" data-prompt="做一個設定頁面，有個人資料、通知開關、深色模式開關、語言選擇、登出按鈕">
+                            <span class="qp-icon">⚙️</span> 設定頁面
+                        </button>
+                        <button class="ai-quick-prompt" data-prompt="做一個外賣訂餐 App 首頁，有定位地址、搜尋欄、餐廳分類圖標、推薦餐廳卡片列表">
+                            <span class="qp-icon">🍔</span> 外賣訂餐
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Input Area -->
+                <div class="ai-input-area">
+                    <div class="ai-mode-toggle">
+                        <button class="ai-mode-btn active" data-aimode="replace">🔄 替換畫面</button>
+                        <button class="ai-mode-btn" data-aimode="append">➕ 追加元件</button>
+                    </div>
+                    <div class="ai-input-row">
+                        <textarea id="aiInput" placeholder="描述你想要的 App 畫面..." rows="2"></textarea>
+                        <button class="ai-send-btn" id="aiSendBtn" title="生成">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </aside>
+
+        <!-- ── CENTER: Canvas / Phone Preview ── -->
+        <section class="canvas-area" id="canvasArea">
+            <!-- Edit View -->
+            <div class="canvas-view active" id="editView">
+                <div class="canvas-toolbar">
+                    <div class="toolbar-group">
+                        <label class="toolbar-label">裝置</label>
+                        <select id="deviceSelect" class="select-input">
+                            <option value="iphone15">iPhone 15 Pro (393×852)</option>
+                            <option value="iphone14">iPhone 14 (390×844)</option>
+                            <option value="iphoneSE">iPhone SE (375×667)</option>
+                            <option value="pixel8">Pixel 8 Pro (412×915)</option>
+                            <option value="galaxyS24">Galaxy S24 Ultra (412×915)</option>
+                            <option value="ipadMini">iPad Mini (768×1024)</option>
+                        </select>
+                    </div>
+                    <div class="toolbar-group">
+                        <label class="toolbar-label">方向</label>
+                        <div class="orientation-toggle">
+                            <button class="orient-btn active" data-orient="portrait" title="直向">
+                                <svg width="14" height="18" viewBox="0 0 14 18" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="1" y="1" width="12" height="16" rx="2"/><line x1="5" y1="14" x2="9" y2="14"/></svg>
+                            </button>
+                            <button class="orient-btn" data-orient="landscape" title="橫向">
+                                <svg width="18" height="14" viewBox="0 0 18 14" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="1" y="1" width="16" height="12" rx="2"/><line x1="14" y1="5" x2="14" y2="9"/></svg>
+                            </button>
+                        </div>
+                    </div>
+                    <div class="toolbar-group">
+                        <label class="toolbar-label">縮放</label>
+                        <div class="zoom-controls">
+                            <button class="zoom-btn" id="zoomOut">−</button>
+                            <span class="zoom-value" id="zoomValue">100%</span>
+                            <button class="zoom-btn" id="zoomIn">+</button>
+                            <button class="zoom-btn zoom-fit" id="zoomFit" title="適應視窗">⤢</button>
+                        </div>
+                    </div>
+                    <div class="toolbar-group toolbar-right">
+                        <button class="btn-icon" id="clearCanvasBtn" title="清空畫布">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+                        </button>
+                    </div>
+                </div>
+                <div class="canvas-scroll" id="canvasScroll">
+                    <div class="phone-frame-wrapper" id="phoneFrameWrapper">
+                        <div class="phone-frame" id="phoneFrame">
+                            <div class="phone-notch"></div>
+                            <div class="phone-screen" id="phoneScreen" tabindex="0">
+                                <div class="screen-status-bar">
+                                    <span class="status-time">9:41</span>
+                                    <div class="status-icons">
+                                        <span>📶</span><span>🔴</span><span>🔋</span>
+                                    </div>
+                                </div>
+                                <div class="screen-content" id="screenContent" data-dropzone="true">
+                                    <div class="empty-state" id="emptyState">
+                                        <div class="empty-icon">📱</div>
+                                        <p>從左側拖拽元件到此處開始設計</p>
+                                        <p class="empty-hint">或點擊元件快速添加</p>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="phone-home-indicator"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Preview View -->
+            <div class="canvas-view" id="previewView">
+                <div class="canvas-toolbar">
+                    <div class="toolbar-group">
+                        <span class="badge badge-success">● 預覽模式</span>
+                    </div>
+                    <div class="toolbar-group toolbar-right">
+                        <button class="btn btn-ghost btn-sm" id="restartPreviewBtn">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg>
+                            重新開始
+                        </button>
+                    </div>
+                </div>
+                <div class="canvas-scroll" id="previewScroll">
+                    <div class="phone-frame-wrapper">
+                        <div class="phone-frame" id="previewPhoneFrame">
+                            <div class="phone-notch"></div>
+                            <div class="phone-screen" id="previewScreen">
+                                <div class="screen-status-bar">
+                                    <span class="status-time">9:41</span>
+                                    <div class="status-icons"><span>📶</span><span>🔴</span><span>🔋</span></div>
+                                </div>
+                                <div class="screen-content" id="previewContent"></div>
+                            </div>
+                            <div class="phone-home-indicator"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Code View -->
+            <div class="canvas-view" id="codeView">
+                <div class="canvas-toolbar">
+                    <div class="toolbar-group">
+                        <label class="toolbar-label">框架</label>
+                        <div class="framework-toggle" id="frameworkToggle">
+                            <button class="fw-btn active" data-fw="react">React Native</button>
+                            <button class="fw-btn" data-fw="flutter">Flutter</button>
+                            <button class="fw-btn" data-fw="html">HTML/CSS</button>
+                            <button class="fw-btn" data-fw="swift">SwiftUI</button>
+                        </div>
+                    </div>
+                    <div class="toolbar-group toolbar-right">
+                        <button class="btn btn-ghost btn-sm" id="copyCodeBtn">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                            複製
+                        </button>
+                        <button class="btn btn-ghost btn-sm" id="downloadCodeBtn">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                            下載
+                        </button>
+                    </div>
+                </div>
+                <div class="code-view-container">
+                    <pre class="code-block"><code id="generatedCode"></code></pre>
+                </div>
+            </div>
+        </section>
+
+        <!-- ── RIGHT: Properties + Layers ── -->
+        <aside class="sidebar sidebar-right">
+            <!-- Properties Panel -->
+            <div class="panel properties-panel" id="propertiesPanel">
+                <div class="panel-header">
+                    <h3>屬性</h3>
+                    <span class="panel-subtitle" id="selectedComponentName">未選取</span>
+                </div>
+                <div class="panel-content" id="propertiesContent">
+                    <div class="no-selection">
+                        <p>選擇一個元件以編輯其屬性</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Layers Panel -->
+            <div class="panel layers-panel">
+                <div class="panel-header">
+                    <h3>圖層</h3>
+                    <span class="panel-subtitle" id="layerCount">0 個元件</span>
+                </div>
+                <div class="panel-content" id="layersList">
+                    <div class="no-selection">
+                        <p>目前畫面沒有元件</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Theme Panel -->
+            <div class="panel theme-panel" id="themePanel">
+                <div class="panel-header">
+                    <h3>主題</h3>
+                    <button class="btn-icon btn-sm" id="expandTheme" title="展開/收合">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+                    </button>
+                </div>
+                <div class="panel-content theme-content" id="themeContent"></div>
+            </div>
+        </aside>
+    </main>
+
+    <!-- ═══════════════ STATUS BAR ═══════════════ -->
+    <footer class="statusbar">
+        <span id="statusMessage">就緒</span>
+        <span class="status-divider">|</span>
+        <span id="componentCount">0 個元件</span>
+        <span class="status-divider">|</span>
+        <span id="screenInfo">畫面: Home</span>
+        <span class="status-right">
+            <span>⚡ AppForge Studio v1.0</span>
+        </span>
+    </footer>
+
+    <!-- ═══════════════ MODALS ═══════════════ -->
+    <div class="modal-overlay" id="modalOverlay">
+        <div class="modal" id="exportModal">
+            <div class="modal-header">
+                <h2>匯出程式碼</h2>
+                <button class="btn-icon modal-close" data-close-modal>✕</button>
+            </div>
+            <div class="modal-body">
+                <div class="export-options">
+                    <button class="export-option" data-export="react">
+                        <span class="eo-icon">⚛️</span>
+                        <span class="eo-title">React Native</span>
+                        <span class="eo-desc">跨平台 iOS/Android 專案</span>
+                    </button>
+                    <button class="export-option" data-export="flutter">
+                        <span class="eo-icon">🐦</span>
+                        <span class="eo-title">Flutter</span>
+                        <span class="eo-desc">Dart 語言跨平台</span>
+                    </button>
+                    <button class="export-option" data-export="html">
+                        <span class="eo-icon">🌐</span>
+                        <span class="eo-title">HTML/CSS</span>
+                        <span class="eo-desc">PWA 網頁應用</span>
+                    </button>
+                    <button class="export-option" data-export="swift">
+                        <span class="eo-icon">🍎</span>
+                        <span class="eo-title">SwiftUI</span>
+                        <span class="eo-desc">原生 iOS 應用</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ═══════════════ AI SETTINGS MODAL ═══════════════ -->
+    <div class="modal-overlay" id="aiSettingsModal">
+        <div class="modal" style="max-width:520px;">
+            <div class="modal-header">
+                <h2>🤖 AI 設定</h2>
+                <button class="btn-icon modal-close" data-close-modal>✕</button>
+            </div>
+            <div class="modal-body">
+                <!-- Provider Selection -->
+                <div class="ai-settings-section">
+                    <h4>LLM 來源</h4>
+                    <div class="ai-provider-grid">
+                        <div class="ai-provider-card active" data-provider="dgx">
+                            <div class="apc-icon">🖥️</div>
+                            <div class="apc-name">DGX 本地</div>
+                            <div class="apc-desc">192.168.1.11:1234</div>
+                        </div>
+                        <div class="ai-provider-card" data-provider="custom">
+                            <div class="apc-icon">🔌</div>
+                            <div class="apc-name">自訂 API</div>
+                            <div class="apc-desc">OpenAI 相容</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- DGX Config -->
+                <div id="dgxConfigBlock">
+                    <div class="ai-config-row">
+                        <label>API 地址</label>
+                        <input type="text" id="dgxBaseUrl" placeholder="http://192.168.1.11:1234/v1">
+                    </div>
+                    <div class="ai-config-row">
+                        <label>模型名稱</label>
+                        <input type="text" id="dgxModel" placeholder="qwen/qwen3-coder-next">
+                    </div>
+                    <div class="ai-config-row">
+                        <label>API Key (通常不需要)</label>
+                        <input type="text" id="dgxApiKey" placeholder="lm-studio">
+                    </div>
+                </div>
+
+                <!-- Custom Config -->
+                <div id="customConfigBlock" style="display:none;">
+                    <div class="ai-config-row">
+                        <label>API 地址 (OpenAI 相容)</label>
+                        <input type="text" id="customBaseUrl" placeholder="https://api.openai.com/v1">
+                    </div>
+                    <div class="ai-config-row">
+                        <label>模型名稱</label>
+                        <input type="text" id="customModel" placeholder="gpt-4o">
+                    </div>
+                    <div class="ai-config-row">
+                        <label>API Key</label>
+                        <input type="password" id="customApiKey" placeholder="sk-...">
+                    </div>
+                </div>
+
+                <!-- Test Button -->
+                <div style="display:flex;gap:8px;margin-top:16px;">
+                    <button class="btn btn-ghost" id="aiTestBtn" style="flex:1;">🔍 測試連線</button>
+                    <button class="btn btn-primary" id="aiSaveConfigBtn" style="flex:1;">💾 儲存設定</button>
+                </div>
+                <div class="ai-test-result" id="aiTestResult"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast notifications -->
+    <div class="toast-container" id="toastContainer"></div>
+
+    <!-- Hidden file input -->
+    <input type="file" id="fileInput" accept=".json" style="display:none" />
+
+    <!-- ═══════════════ SCRIPTS ═══════════════ -->
+    <script src="js/components.js"></script>
+    <script src="js/codegen.js"></script>
+    <script src="js/ai-generator.js"></script>
+    <script src="js/studio.js"></script>
+</body>
+</html>
