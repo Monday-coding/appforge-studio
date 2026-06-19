@@ -49,6 +49,10 @@
                 <option value="dashboard">📊 Dashboard</option>
             </select>
             <div class="topbar-divider"></div>
+            <button class="btn btn-accent" id="newProjectBtn" title="新建專案">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" autoFill="off" x2="19" y2="12"/></svg>
+                <span>新建專案</span>
+            </button>
             <button class="btn btn-ghost" id="importBtn" title="匯入">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
                 <span>匯入</span>
@@ -731,6 +735,29 @@
     <div class="toast-container" id="toastContainer"></div>
     <input type="file" id="fileInput" accept=".json" style="display:none" />
 
+    <!-- Project Wizard Modal -->
+    <div class="wizard-overlay" id="projectWizard" style="display:none;">
+      <div class="wizard-container">
+        <div class="wizard-header">
+          <div class="wizard-logo">⚡</div>
+          <h2 class="wizard-title" id="wizardTitle">建立新專案</h2>
+          <div class="wizard-subtitle" id="wizardSubtitle">引導式設定，快速啟動你的專案</div>
+          <div class="wizard-progress">
+            <div class="wizard-progress-bar" id="wizardProgressBar"></div>
+          </div>
+          <div class="wizard-steps" id="wizardSteps"></div>
+        </div>
+        <div class="wizard-body" id="wizardBody"></div>
+        <div class="wizard-footer">
+          <button class="btn btn-ghost" id="wizardBackBtn" style="display:none;">← 上一步</button>
+          <div class="wizard-spacer"></div>
+          <button class="btn btn-accent" id="wizardNextBtn">下一步 →</button>
+          <button class="btn btn-primary" id="wizardFinishBtn" style="display:none;">🚀 建立專案</button>
+          <button class="btn btn-ghost" id="wizardSkipBtn" style="display:none;">跳過</button>
+        </div>
+      </div>
+    </div>
+
     <!-- ═══════════════ SCRIPTS ═══════════════ -->
     <script src="js/components.js"></script>
     <script src="js/codegen.js"></script>
@@ -741,6 +768,8 @@
     <script src="js/web-components.js"></script>
     <script src="js/dashboard-widgets.js"></script>
     <script src="js/api-designer.js"></script>
+    <script src="js/project-wizard.js"></script>
+    <script src="js/sdlc-github.js"></script>
     <script src="js/studio.js"></script>
 </body>
 </html>

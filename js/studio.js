@@ -744,6 +744,14 @@ const Studio = {
             this.saveProject();
         });
 
+        // ── New Project Wizard ──
+        const newProjectBtn = document.getElementById('newProjectBtn');
+        if (newProjectBtn) {
+            newProjectBtn.addEventListener('click', () => {
+                if (typeof ProjectWizard !== 'undefined') ProjectWizard.open();
+            });
+        }
+
         // ── Project Type Switcher ──
         document.getElementById('projectTypeSelect').addEventListener('change', (e) => {
             const type = e.target.value;
@@ -1514,6 +1522,36 @@ const Studio = {
         const promptsContainer = document.querySelector('.ai-quick-prompts');
         if (promptsContainer) promptsContainer.dataset.type = type;
     },
+
+    // ── Called by ProjectWizard after project creation ──
+    onProjectCreated(config) {
+        // Update project name
+        const nameInput = document.getElementById('projectName');
+        if (nameInput) nameInput.value = config.name;
+
+        // Switch to correct project type
+        document.getElementById('projectTypeSelect').value = config.type;
+        this.switchProjectType(config.type);
+
+        // Store SDLC config for later reference
+        this.projectConfig = config;
+
+        // If GitHub repo was created, show toast
+        if (config.githubRepoUrl) {
+            this.toast('GitHub repo 已建立: ' + config.githubRepoUrl, 'success');
+        }
+
+        // If SDLC issues were created, show info
+        if (config.sdlcIssuesCreated) {
+            this.toast(`已建立 ${config.sdlcIssuesCreated} 個 SDLC Issues`, 'success');
+        }
+
+        // Save project
+        this.saveProject();
+
+        this.toast('專案「' + config.name + '」已建立！', 'success');
+        this.updateStatus('專案已建立');
+    },
 };
 
 // ── Bootstrap ──
@@ -1523,4 +1561,6 @@ document.addEventListener('DOMContentLoaded', () => {
     BuildAPI.init();
     ProjectManager.init();
     AIFullStack.init();
+    ProjectWizard.init();
+    SDLCGitHub.restore();
 });
