@@ -22,7 +22,17 @@ const Studio = {
 
     // ── Init ──
     init() {
-        this.loadProject();
+        // Multi-project: load via AppProjectManager if available
+        if (typeof AppProjectManager !== 'undefined') {
+            AppProjectManager.init();
+            if (AppProjectManager.currentProjectId) {
+                this.loadProjectData(AppProjectManager.currentProjectId);
+            } else {
+                this.project = this.createDefaultProject();
+            }
+        } else {
+            this.loadProject(); // legacy single-project mode
+        }
         this.renderPalette();
         this.renderScreenTabs();
         this.renderCanvas();
@@ -76,9 +86,39 @@ const Studio = {
         this.project.currentScreenId = this.project.screens[0].id;
     },
 
+    loadProjectData(id) {
+        if (typeof AppProjectManager !== 'undefined') {
+            const data = AppProjectManager.getProjectData(id);
+            if (data) {
+                this.project = data;
+                this.project.currentScreenId = this.project.screens[0].id;
+                // Update UI
+                const meta = AppProjectManager.getProject(id);
+                if (meta) {
+                    const label = document.getElementById('projectNameLabel');
+                    if (label) label.textContent = meta.name;
+                    const nameInput = document.getElementById('projectName');
+                    if (nameInput) nameInput.value = meta.name;
+                    const typeSelect = document.getElementById('projectTypeSelect');
+                    if (typeSelect) typeSelect.value = meta.type || 'mobile-app';
+                }
+                return;
+            }
+        }
+        // Fallback
+        this.loadProject();
+    },
+
     saveProject() {
         try {
             localStorage.setItem('appforge_project', JSON.stringify(this.project));
+            // Also save to multi-project manager
+            if (typeof AppProjectManager !== 'undefined' && AppProjectManager.currentProjectId) {
+                AppProjectManager.saveCurrentProjectData();
+                // Update name label
+                const label = document.getElementById('projectNameLabel');
+                if (label) label.textContent = this.project.name;
+            }
         } catch (e) {
             console.error('Save failed:', e);
         }
@@ -738,11 +778,22 @@ const Studio = {
 
     // ── Event Binding ──
     bindEvents() {
-        // Project name
-        document.getElementById('projectName').addEventListener('input', (e) => {
-            this.project.name = e.target.value;
-            this.saveProject();
-        });
+        // ── Project Dashboard Button ──
+        const dashboardBtn = document.getElementById('projectDashboardBtn');
+        if (dashboardBtn) {
+            dashboardBtn.addEventListener('click', () => {
+                if (typeof AppProjectManager !== 'undefined') AppProjectManager.openDashboard();
+            });
+        }
+
+        // Project name (hidden input, only used programmatically)
+        const projectNameInput = document.getElementById('projectName');
+        if (projectNameInput) {
+            projectNameInput.addEventListener('input', (e) => {
+                this.project.name = e.target.value;
+                this.saveProject();
+            });
+        }
 
         // ── New Project Wizard ──
         const newProjectBtn = document.getElementById('newProjectBtn');
@@ -1436,6 +1487,10 @@ const Studio = {
         this.currentProjectType = type;
         const workspace = document.querySelector('.workspace');
         workspace.dataset.projectType = type;
+
+        // ── Update type selector ──
+        const typeSelect = document.getElementById('projectTypeSelect');
+        if (typeSelect) typeSelect.value = type;
 
         // ── Build view toggle buttons per type ──
         const viewToggle = document.getElementById('viewToggle');

@@ -18,7 +18,11 @@
                 <span class="logo-badge">Studio</span>
             </div>
             <div class="project-name-wrapper">
-                <input type="text" id="projectName" value="My Project" class="project-name-input" />
+                <button class="btn btn-ghost project-name-btn" id="projectDashboardBtn" title="專案管理">
+                    <span id="projectNameLabel">My Project</span>
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg>
+                </button>
+                <input type="text" id="projectName" value="My Project" class="project-name-input" style="display:none;" />
             </div>
         </div>
         <div class="topbar-center">
@@ -770,6 +774,7 @@
     <script src="js/api-designer.js"></script>
     <script src="js/project-wizard.js"></script>
     <script src="js/sdlc-github.js"></script>
+    <script src="js/app-project-manager.js"></script>
     <script src="js/studio.js"></script>
 </body>
 </html>
